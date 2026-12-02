@@ -1,0 +1,93 @@
+workflows:
+  fg82-codemagic:
+    name: Build 82 FG-CLIP 2 Picbi iPhone IPA (Codemagic M2)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install build tools
+        script: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --user cryptography==50.0.2 coremltools==9.0 numpy==1.26.4 Pillow==11.2.1
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          if ! command -v gh >/dev/null 2>&1; then
+            brew install gh
+          fi
+      - name: Build unsigned device IPA
+        script: |
+          set -euo pipefail
+          REPO="Walker-618/ios-ci-11422a25ef"
+          download_asset() {
+            local name="$1"
+            curl -fSL --retry 3 --connect-timeout 30 "https://github.com/${REPO}/releases/download/build-input/${name}" -o "${name}"
+          }
+          for asset in inputs-v2.bin mobileclip-v2.bin fg54-overlay-v4.bin fg54-validated-model.bin fg55-overlay-v1.bin fg56-overlay-v2.bin fg57-overlay-v3.bin fg58-overlay-v3.bin fg60-overlay-v1.bin fg64-overlay-v1.bin fg82-overlay-v1.bin; do
+            download_asset "$asset"
+          done
+          python3 runner-crypto.py decrypt inputs-v2.bin inputs.zip
+          python3 runner-crypto.py decrypt mobileclip-v2.bin overlay.zip
+          python3 runner-crypto.py decrypt fg54-overlay-v4.bin patch.zip
+          python3 runner-crypto.py decrypt fg54-validated-model.bin models.zip
+          python3 runner-crypto.py decrypt fg55-overlay-v1.bin cleanup.zip
+          python3 runner-crypto.py decrypt fg56-overlay-v2.bin current.zip
+          python3 runner-crypto.py decrypt fg57-overlay-v3.bin fix.zip
+          python3 runner-crypto.py decrypt fg58-overlay-v3.bin build58.zip
+          python3 runner-crypto.py decrypt fg60-overlay-v1.bin build60.zip
+          python3 runner-crypto.py decrypt fg64-overlay-v1.bin build64.zip
+          python3 runner-crypto.py decrypt fg82-overlay-v1.bin build82.zip
+          mkdir -p app result
+          unzip -q inputs.zip -d app
+          unzip -o -q overlay.zip -d app
+          unzip -o -q patch.zip -d app
+          unzip -q models.zip -d app
+          unzip -o -q cleanup.zip -d app
+          unzip -o -q current.zip -d app
+          unzip -o -q fix.zip -d app
+          unzip -o -q build58.zip -d app
+          unzip -o -q build60.zip -d app
+          unzip -o -q build64.zip 'build/model-validation/FGCLIP2Quality/*' 'build/model-validation/SFaceBuild58/*' -d app
+          unzip -o -q build82.zip -d app
+          rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiOnboarding0*.imageset
+          test ! -e app/PhotoTextSearch/ArtAlbums
+          test ! -e app/PhotoTextSearchTests/ArtAlbumTests.swift
+          python3 - <<'VERIFY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path('app')
+          review = json.loads((root / 'build82-source-patch.json').read_text())
+          assert review['build'] == 82 and review['privateMediaIncluded'] is False
+          assert hashlib.sha256((root / 'build82-source-patch.json').read_bytes()).hexdigest() == (root / 'source-digest.txt').read_text().strip()
+          assert review['sourceCommit'] == (root / 'source-commit.txt').read_text().strip()
+          for name, entry in review['files'].items():
+              data = (root / name).read_bytes()
+              assert len(data) == entry['size'] and hashlib.sha256(data).hexdigest() == entry['sha256']
+          VERIFY
+          set +e
+          bash -euo pipefail <<'BUILD' > result/Build.log 2>&1
+            cd app
+            export PTS_BUILD_SOURCE="$(cat source-commit.txt)"
+            export PTS_BUILD_SOURCE_DIGEST="$(cat source-digest.txt)"
+            xcodebuild -version
+            xcrun --sdk iphoneos --show-sdk-version | grep -E '^27\.'
+            export PTS_FGCLIP2_SINGLE_CANDIDATE=1
+            export PTS_FGCLIP2_SINGLE_BUILD_NUMBER=82
+            bash scripts/build-ipa.sh --fgclip2-quality
+            xcrun assetutil --info build/Build/Products/Release-iphoneos/PhotoTextSearch.app/Assets.car > ../result/Assets.json
+          BUILD
+          status=$?
+          set -e
+          for file in app/dist/Picbi-FGCLIP2-40K-Quality-unsigned.ipa app/dist/Picbi-FGCLIP2-40K-Quality-build.txt; do
+            if [[ -f "$file" ]]; then cp "$file" result/; fi
+          done
+          cp app/source-commit.txt app/source-digest.txt app/build82-source-patch.json result/
+          printf '%s\n' "$status" > result/status.txt
+          (cd result && zip -0 ../results.zip ./* >/dev/null)
+          python3 runner-crypto.py encrypt results.zip result.bin
+          exit "$status"
+    artifacts:
+      - result.bin
+      - result/Build.log
+      - result/status.txt
