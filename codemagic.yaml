@@ -1,6 +1,6 @@
 workflows:
-  fg82-codemagic:
-    name: Build 82 FG-CLIP 2 Picbi iPhone IPA (Codemagic M2)
+  fg83-codemagic:
+    name: Build 83 FG-CLIP 2 Picbi iPhone IPA (Codemagic M2)
     instance_type: mac_mini_m2
     max_build_duration: 30
     environment:
@@ -24,7 +24,7 @@ workflows:
             local name="$1"
             curl -fSL --retry 3 --connect-timeout 30 "https://github.com/${REPO}/releases/download/build-input/${name}" -o "${name}"
           }
-          for asset in inputs-v2.bin mobileclip-v2.bin fg54-overlay-v4.bin fg54-validated-model.bin fg55-overlay-v1.bin fg56-overlay-v2.bin fg57-overlay-v3.bin fg58-overlay-v3.bin fg60-overlay-v1.bin fg64-overlay-v1.bin fg82-overlay-v1.bin; do
+          for asset in inputs-v2.bin mobileclip-v2.bin fg54-overlay-v4.bin fg54-validated-model.bin fg55-overlay-v1.bin fg56-overlay-v2.bin fg57-overlay-v3.bin fg58-overlay-v3.bin fg60-overlay-v1.bin fg64-overlay-v1.bin fg83-overlay-v1.bin; do
             download_asset "$asset"
           done
           python3 runner-crypto.py decrypt inputs-v2.bin inputs.zip
@@ -37,7 +37,7 @@ workflows:
           python3 runner-crypto.py decrypt fg58-overlay-v3.bin build58.zip
           python3 runner-crypto.py decrypt fg60-overlay-v1.bin build60.zip
           python3 runner-crypto.py decrypt fg64-overlay-v1.bin build64.zip
-          python3 runner-crypto.py decrypt fg82-overlay-v1.bin build82.zip
+          python3 runner-crypto.py decrypt fg83-overlay-v1.bin build83.zip
           mkdir -p app result
           unzip -q inputs.zip -d app
           unzip -o -q overlay.zip -d app
@@ -49,7 +49,7 @@ workflows:
           unzip -o -q build58.zip -d app
           unzip -o -q build60.zip -d app
           unzip -o -q build64.zip 'build/model-validation/FGCLIP2Quality/*' 'build/model-validation/SFaceBuild58/*' -d app
-          unzip -o -q build82.zip -d app
+          unzip -o -q build83.zip -d app
           rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiOnboarding0*.imageset
           test ! -e app/PhotoTextSearch/ArtAlbums
           test ! -e app/PhotoTextSearchTests/ArtAlbumTests.swift
@@ -57,9 +57,9 @@ workflows:
           import hashlib, json
           from pathlib import Path
           root = Path('app')
-          review = json.loads((root / 'build82-source-patch.json').read_text())
-          assert review['build'] == 82 and review['privateMediaIncluded'] is False
-          assert hashlib.sha256((root / 'build82-source-patch.json').read_bytes()).hexdigest() == (root / 'source-digest.txt').read_text().strip()
+          review = json.loads((root / 'build83-source-patch.json').read_text())
+          assert review['build'] == 83 and review['privateMediaIncluded'] is False
+          assert hashlib.sha256((root / 'build83-source-patch.json').read_bytes()).hexdigest() == (root / 'source-digest.txt').read_text().strip()
           assert review['sourceCommit'] == (root / 'source-commit.txt').read_text().strip()
           for name, entry in review['files'].items():
               data = (root / name).read_bytes()
@@ -73,7 +73,7 @@ workflows:
             xcodebuild -version
             xcrun --sdk iphoneos --show-sdk-version | grep -E '^27\.'
             export PTS_FGCLIP2_SINGLE_CANDIDATE=1
-            export PTS_FGCLIP2_SINGLE_BUILD_NUMBER=82
+            export PTS_FGCLIP2_SINGLE_BUILD_NUMBER=83
             bash scripts/build-ipa.sh --fgclip2-quality
             xcrun assetutil --info build/Build/Products/Release-iphoneos/PhotoTextSearch.app/Assets.car > ../result/Assets.json
           BUILD
@@ -82,7 +82,7 @@ workflows:
           for file in app/dist/Picbi-FGCLIP2-40K-Quality-unsigned.ipa app/dist/Picbi-FGCLIP2-40K-Quality-build.txt; do
             if [[ -f "$file" ]]; then cp "$file" result/; fi
           done
-          cp app/source-commit.txt app/source-digest.txt app/build82-source-patch.json result/
+          cp app/source-commit.txt app/source-digest.txt app/build83-source-patch.json result/
           printf '%s\n' "$status" > result/status.txt
           (cd result && zip -0 ../results.zip ./* >/dev/null)
           python3 runner-crypto.py encrypt results.zip result.bin
