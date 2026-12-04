@@ -56,6 +56,9 @@ jobs:
           python runner-crypto.py decrypt fg83-overlay-v1.bin build83.zip
           unzip -o -q build83.zip -d app
           rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiOnboarding0*.imageset
+          rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiAtmosphere.imageset
+          rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiStoryLettering.imageset
+          rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiStoryLetteringEn.imageset
           test ! -e app/PhotoTextSearch/ArtAlbums
           test ! -e app/PhotoTextSearchTests/ArtAlbumTests.swift
           python - <<'VERIFY'
