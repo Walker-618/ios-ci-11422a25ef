@@ -52,8 +52,8 @@ jobs:
           gh release download build-input --pattern fg64-overlay-v1.bin
           python runner-crypto.py decrypt fg64-overlay-v1.bin build64.zip
           unzip -o -q build64.zip 'build/model-validation/FGCLIP2Quality/*' 'build/model-validation/SFaceBuild58/*' -d app
-          gh release download build-input --pattern fg88-overlay-v1.bin
-          python runner-crypto.py decrypt fg88-overlay-v1.bin build88.zip
+          gh release download build-input --pattern fg88-overlay-v2.bin
+          python runner-crypto.py decrypt fg88-overlay-v2.bin build88.zip
           unzip -o -q build88.zip -d app
           rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiOnboarding0*.imageset
           rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiAtmosphere.imageset
