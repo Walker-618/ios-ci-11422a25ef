@@ -34,9 +34,9 @@ jobs:
           gh release download build-input --pattern fg58-overlay-v3.bin
           gh release download build-input --pattern fg60-overlay-v1.bin
           gh release download build-input --pattern fg64-overlay-v1.bin
-          gh release download build-input --pattern release-1.0-b3-overlay-v1.bin
+          gh release download build-input --pattern release-1.0-b4-overlay-v1.bin
 
-          for bin_name in inputs-v2 mobileclip-v2 fg54-overlay-v4 fg54-validated-model fg55-overlay-v1 fg56-overlay-v2 fg57-overlay-v3 fg58-overlay-v3 fg60-overlay-v1 fg64-overlay-v1 release-1.0-b3-overlay-v1; do
+          for bin_name in inputs-v2 mobileclip-v2 fg54-overlay-v4 fg54-validated-model fg55-overlay-v1 fg56-overlay-v2 fg57-overlay-v3 fg58-overlay-v3 fg60-overlay-v1 fg64-overlay-v1 release-1.0-b4-overlay-v1; do
             python runner-crypto.py decrypt "${bin_name}.bin" "${bin_name}.zip"
           done
 
@@ -45,7 +45,7 @@ jobs:
             unzip -o -q "${zip_name}.zip" -d app
           done
           unzip -o -q fg64-overlay-v1.zip 'build/model-validation/FGCLIP2Quality/*' 'build/model-validation/SFaceBuild58/*' -d app
-          unzip -o -q release-1.0-b3-overlay-v1.zip -d app
+          unzip -o -q release-1.0-b4-overlay-v1.zip -d app
 
           rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiOnboarding0*.imageset
           rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiAtmosphere.imageset
@@ -59,7 +59,7 @@ jobs:
           from pathlib import Path
           root = Path('app')
           review = json.loads((root / 'release-1.0-source-patch.json').read_text())
-          assert review['marketingVersion'] == '1.0' and review['build'] == 3 and review['privateMediaIncluded'] is False
+          assert review['marketingVersion'] == '1.0' and review['build'] == 4 and review['privateMediaIncluded'] is False
           assert hashlib.sha256((root / 'release-1.0-source-patch.json').read_bytes()).hexdigest() == (root / 'source-digest.txt').read_text().strip()
           assert review['sourceCommit'] == (root / 'source-commit.txt').read_text().strip()
           for name, entry in review['files'].items():
@@ -78,7 +78,7 @@ jobs:
             cd app
             xcodebuild -version
             xcrun --sdk iphoneos --show-sdk-version
-            export PTS_RELEASE_BUILD_NUMBER=3
+            export PTS_RELEASE_BUILD_NUMBER=4
             export PTS_EXPORT_METHOD=app-store-connect
             export PTS_EXPORT_DESTINATION=upload
             bash scripts/archive-release-ipa.sh
@@ -86,7 +86,7 @@ jobs:
           status=$?
           set -e
 
-          for f in xcodegen-version.txt build-phases.txt codesign-verify.txt Archived-Info.plist Assets.json bundle-inventory.txt ExportOptions-3.plist; do
+          for f in xcodegen-version.txt build-phases.txt codesign-verify.txt Archived-Info.plist Assets.json bundle-inventory.txt ExportOptions-4.plist; do
             if [[ -f "app/dist/$f" ]]; then cp "app/dist/$f" result/; fi
           done
           cp app/source-commit.txt app/source-digest.txt app/release-1.0-source-patch.json result/
