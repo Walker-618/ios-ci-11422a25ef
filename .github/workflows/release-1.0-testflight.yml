@@ -34,9 +34,9 @@ jobs:
           gh release download build-input --pattern fg58-overlay-v3.bin
           gh release download build-input --pattern fg60-overlay-v1.bin
           gh release download build-input --pattern fg64-overlay-v1.bin
-          gh release download build-input --pattern release-1.0-b1-overlay-v2.bin
+          gh release download build-input --pattern release-1.0-b1-overlay-v3.bin
 
-          for bin_name in inputs-v2 mobileclip-v2 fg54-overlay-v4 fg54-validated-model fg55-overlay-v1 fg56-overlay-v2 fg57-overlay-v3 fg58-overlay-v3 fg60-overlay-v1 fg64-overlay-v1 release-1.0-b1-overlay-v2; do
+          for bin_name in inputs-v2 mobileclip-v2 fg54-overlay-v4 fg54-validated-model fg55-overlay-v1 fg56-overlay-v2 fg57-overlay-v3 fg58-overlay-v3 fg60-overlay-v1 fg64-overlay-v1 release-1.0-b1-overlay-v3; do
             python runner-crypto.py decrypt "${bin_name}.bin" "${bin_name}.zip"
           done
 
@@ -45,7 +45,7 @@ jobs:
             unzip -o -q "${zip_name}.zip" -d app
           done
           unzip -o -q fg64-overlay-v1.zip 'build/model-validation/FGCLIP2Quality/*' 'build/model-validation/SFaceBuild58/*' -d app
-          unzip -o -q release-1.0-b1-overlay-v2.zip -d app
+          unzip -o -q release-1.0-b1-overlay-v3.zip -d app
 
           rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiOnboarding0*.imageset
           rm -rf app/PhotoTextSearch/Assets.xcassets/PicbiAtmosphere.imageset
